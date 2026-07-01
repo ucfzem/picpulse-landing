@@ -1,121 +1,1056 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
+<!DOCTYPE html><html lang="fr" dir="ltr"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PicPulse - Smart Image Analyzer & Renamer</title>
-  <meta name="description" content="AI-powered desktop app for image recognition, lens flare detection, and intelligent file renaming.">
-  <meta property="og:title" content="PicPulse - Smart Image Analyzer & Renamer">
-  <meta property="og:description" content="AI-powered desktop app for image recognition, lens flare detection, and intelligent file renaming.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://picpulse.vercel.app">
-  <meta name="twitter:card" content="summary_large_image">
+  <title id="pageTitle">PicPulse Web - Image Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.21.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0a0a0a;
-      color: #f0f0f0;
-      line-height: 1.6;
+    /* ============================================================
+       THEME TOKENS
+       Dark (par défaut) : brun / or / jaune / blanc
+       Light               : beige / brun / or
+       Changez ces variables pour ajuster toute l'identité visuelle
+       ============================================================ */
+    :root[data-theme="dark"]{
+      --bg:#120d08; --bg-soft:#1c150d; --card:#241b12; --border:#3a2c1a;
+      --text:#f5eee0; --text-muted:#a8967a;
+      --gold:#d8a643; --gold-2:#f0c14b; --btn-text:#1c130a;
+      --success:#7cb86a; --success-bg:rgba(124,184,106,.12);
+      --danger:#e2685f; --danger-bg:rgba(226,104,95,.12);
+      --info:#c9a86a; --info-bg:rgba(201,168,106,.14);
+      --flare:#e0923c; --flare-bg:rgba(224,146,60,.14);
     }
-    .container { max-width: 800px; margin: 0 auto; padding: 2rem; }
-    header { text-align: center; padding: 4rem 0 2rem; }
-    .logo { font-size: 3rem; font-weight: 800; letter-spacing: -0.03em; background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .tagline { font-size: 1.2rem; color: #888; margin-top: 0.5rem; }
-    .badge { display: inline-block; background: #1a1a2e; color: #a855f7; padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.85rem; margin-top: 1rem; border: 1px solid #a855f733; }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin: 3rem 0; }
-    .feature { background: #111; border: 1px solid #222; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s; }
-    .feature:hover { transform: translateY(-3px); border-color: #a855f7aa; }
-    .feature h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
-    .feature p { font-size: 0.9rem; color: #888; }
-    .feature-icon { font-size: 2rem; margin-bottom: 0.8rem; }
-    .install-code { background: #0d0d0d; border: 1px solid #222; border-radius: 10px; padding: 1rem; font-family: 'Courier New', monospace; font-size: 0.9rem; color: #a5d6ff; margin: 1.5rem 0; overflow-x: auto; }
-    .btn { display: inline-block; padding: 0.8rem 2rem; border-radius: 8px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
-    .btn-primary { background: linear-gradient(135deg, #6366f1, #a855f7); color: white; }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px #a855f755; }
-    .btn-outline { border: 1px solid #444; color: #f0f0f0; margin-left: 0.5rem; }
-    .btn-outline:hover { border-color: #a855f7; }
-    .cta { text-align: center; margin: 3rem 0; }
-    .section-title { font-size: 1.5rem; margin-bottom: 1rem; margin-top: 3rem; }
-    .arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
-    .arch-item { background: #111; border: 1px solid #222; border-radius: 8px; padding: 1rem; }
-    .arch-item span { color: #a855f7; font-weight: 600; }
-    .arch-item p { color: #888; font-size: 0.85rem; margin-top: 0.3rem; }
-    footer { text-align: center; padding: 3rem 0; color: #555; font-size: 0.85rem; border-top: 1px solid #222; margin-top: 3rem; }
-    footer a { color: #a855f7; text-decoration: none; }
-    @media (max-width: 600px) { .arch-grid { grid-template-columns: 1fr; } }
+    :root[data-theme="light"]{
+      --bg:#f4ecd8; --bg-soft:#ece0c4; --card:#fffaf5; --border:#d8c39c;
+      --text:#3a2a17; --text-muted:#7a6647;
+      --gold:#a8752a; --gold-2:#c9971f; --btn-text:#fffaf0;
+      --success:#4a8f3c; --success-bg:rgba(74,143,60,.1);
+      --danger:#b23b32; --danger-bg:rgba(178,59,50,.1);
+      --info:#8a6a2e; --info-bg:rgba(138,106,46,.1);
+      --flare:#b56a1f; --flare-bg:rgba(181,106,31,.12);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; transition: background .25s, color .25s; }
+    .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+    header { text-align: center; padding: 1.5rem 0 1rem; }
+
+
+    .top-controls { display:flex; justify-content:center; align-items:center; gap:.5rem; flex-wrap:wrap; margin-bottom:.75rem; }
+    .lang-btn { background: var(--card); border:1px solid var(--border); border-radius:8px; padding:.3rem .6rem; font-size:1.05rem; cursor:pointer; opacity:.55; transition: all .2s; line-height:1; }
+    .lang-btn.active { opacity:1; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+    .lang-btn:hover { opacity: .85; }
+    .theme-btn { background: var(--card); border:1px solid var(--border); border-radius:8px; padding:.3rem .7rem; cursor:pointer; font-size:1rem; color: var(--text); margin-inline-start:.5rem; }
+    .theme-btn:hover { border-color: var(--gold); }
+
+
+    .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, var(--gold), var(--gold-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.03em; }
+    .tagline { color: var(--text-muted); font-size: 0.95rem; }
+    .status-bar { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin: 1rem 0; }
+    .badge { background: var(--card); color: var(--gold); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; border: 1px solid var(--border); }
+    .badge.ready { border-color: var(--success); color: var(--success); }
+    .badge.error { border-color: var(--danger); color: var(--danger); }
+    .drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 2.5rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s; margin: 1rem 0; }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--gold); background: var(--bg-soft); }
+    .drop-zone.has-images { border-style: solid; border-color: var(--success); padding: 1rem; }
+    .drop-zone-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .drop-zone-text { color: var(--text-muted); font-size: 0.9rem; }
+    .options { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; padding: 1rem; background: var(--card); border-radius: 10px; border: 1px solid var(--border); }
+    .options .opt-check { display: flex; align-items: center; gap: 0.5rem; color: var(--text); font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+    .options input[type="checkbox"] { accent-color: var(--gold); width: 16px; height: 16px; flex-shrink: 0; }
+    .opt-threshold { flex: 1 1 220px; min-width: 200px; }
+    .opt-threshold-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.35rem; }
+    .opt-threshold-head span:first-child { color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
+    .opt-threshold .range-label { color: var(--gold); font-size: 0.8rem; font-weight: 600; }
+    .opt-threshold input[type="range"] { accent-color: var(--gold); width: 100%; display: block; }
+    @media (max-width: 600px) {
+      .options { flex-direction: column; align-items: stretch; gap: 1rem; }
+      .opt-threshold { flex: none; width: 100%; min-width: 0; }
+    }
+    .btn { padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--btn-text); }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(216,166,67,.35); }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--gold); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
+    .actions { display: flex; gap: 0.75rem; justify-content: center; margin: 1rem 0; flex-wrap: wrap; }
+    .progress-section { margin: 1rem 0; display: none; }
+    .progress-section.active { display: block; }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 0.5rem 0; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); border-radius: 3px; width: 0%; transition: width 0.3s; }
+    .progress-text { color: var(--text-muted); font-size: 0.85rem; text-align: center; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; transition: border-color 0.2s; }
+    .card:hover { border-color: var(--gold); }
+    .card-img { width: 100%; height: 160px; object-fit: cover; display: block; background: var(--bg-soft); }
+    .card-body { padding: 0.6rem; }
+    .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text); word-break: break-all; }
+    .card-subtitle { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .card-tag { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 10px; margin-top: 0.3rem; }
+    .tag-flare { background: var(--flare-bg); color: var(--flare); border: 1px solid var(--flare); }
+    .tag-ocr { background: var(--info-bg); color: var(--info); border: 1px solid var(--info); }
+    .tag-ai { background: var(--info-bg); color: var(--gold); border: 1px solid var(--gold); }
+    .card-new-name { font-size: 0.8rem; color: var(--success); word-break: break-all; }
+    .card-old-name { font-size: 0.7rem; color: var(--danger); text-decoration: line-through; word-break: break-all; }
+    .summary { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin: 1rem 0; display: none; }
+    .summary.active { display: block; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); }
+    .stat-total .stat-value { color: var(--text); }
+    .stat-renamed .stat-value { color: var(--success); }
+    .stat-flare .stat-value { color: var(--flare); }
+    .stat-errors .stat-value { color: var(--danger); }
+    .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-inline-end: 0.3rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+    .back-link { display: inline-block; color: var(--gold); text-decoration: none; font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .back-link:hover { text-decoration: underline; }
+    .download-actions { display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.9rem; }
+    .download-btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.55rem 1.1rem; border-radius:8px; font-size:0.85rem; font-weight:600; text-decoration:none; border:1px solid var(--gold); color: var(--gold); background: var(--info-bg); transition: all .2s; }
+    .download-btn:hover { background: var(--gold); color: var(--btn-text); }
+    .download-btn.is-loading { opacity:0.55; pointer-events:none; border-style:dashed; }
+    footer { text-align: center; padding: 2rem 0; color: var(--text-muted); font-size: 0.8rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+    footer a { color: var(--gold); text-decoration: none; }
+    @media (max-width: 600px) { .gallery { grid-template-columns: 1fr 1fr; } .card-img { height: 120px; } }
+
+
+    /* Arabe : ajustements RTL légers (le reste du flex-layout se retourne nativement avec dir="rtl") */
+    [dir="rtl"] .card-old-name, [dir="rtl"] .card-new-name { direction: ltr; text-align: right; unicode-bidi: plaintext; }
+    [dir="rtl"] .drop-zone-text strong { unicode-bidi: plaintext; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="logo">PicPulse</div>
-      <div class="tagline">Smart Image Analyzer & Renamer</div>
-      <div class="badge">v1.0 · Desktop App</div>
+      <div class="top-controls">
+        <button class="lang-btn" data-lang="fr" aria-label="Français" title="Français">🇫🇷</button>
+        <button class="lang-btn" data-lang="en" aria-label="English" title="English">🇬🇧</button>
+        <button class="lang-btn" data-lang="es" aria-label="Español" title="Español">🇪🇸</button>
+        <button class="lang-btn" data-lang="ar" aria-label="العربية" title="العربية">🇲🇦</button>
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">🌙</button>
+      </div>
+
+
+      <a href="https://ucfzem.github.io/PicPulse/" class="back-link" id="backLink">&larr; Back to PicPulse</a>
+      <div class="logo">PicPulse Web</div>
+      <div class="tagline" id="tagline">AI Image Analyzer — runs entirely in your browser</div>
+      <div class="status-bar">
+        <span id="modelStatus" class="badge">Model: loading...</span>
+        <span id="ocrStatus" class="badge">OCR: loading...</span>
+        <span id="totalBadge" class="badge hidden">Images: 0</span>
+      </div>
     </header>
 
-    <div style="text-align:center;margin-bottom:1rem;">
-      <a href="https://ucfzem.github.io/PicPulse/app/" class="btn btn-primary" style="font-size:1.1rem;padding:0.8rem 2.5rem;color:white;">Launch Web App</a>
+
+
+
+    <div id="dropZone" class="drop-zone">
+      <div class="drop-zone-icon">&#128247;</div>
+      <div class="drop-zone-text"><strong id="dropTitle">Drop images here</strong><span id="dropOr"> or click to browse</span></div>
+      <div style="color:var(--text-muted);font-size:0.8rem;margin-top:0.3rem;" id="dropFormats">JPEG, PNG, GIF, BMP, WEBP</div>
     </div>
-    <div class="features">  
-      <div class="feature">
-        <div class="feature-icon">🧠</div>
-        <h3>AI Recognition</h3>
-        <p>MobileNetV2 identifies objects, scenes & text in your images with high accuracy.</p>
-      </div>
-      <div class="feature">
-        <div class="feature-icon">🔆</div>
-        <h3>Lens Flare Detection</h3>
-        <p>OpenCV-powered flare detection with configurable thresholds and purple tint analysis.</p>
-      </div>
-      <div class="feature">
-        <div class="feature-icon">🏷️</div>
-        <h3>Smart Renaming</h3>
-        <p>Auto-rename to <code>[keyword]_[counter].ext</code> with flare tagging and conflict management.</p>
+
+
+
+
+    <div class="options">
+      <label class="opt-check"><input type="checkbox" id="optFlareTag" checked> <span id="optFlareLabel">Add flare_ tag</span></label>
+      <label class="opt-check"><input type="checkbox" id="optOcr" checked> <span id="optOcrLabel">OCR (text detection)</span></label>
+      <label class="opt-check"><input type="checkbox" id="optOcrExtra"> <span id="optOcrExtraLabel">Extra languages (Arabic, Spanish) — slower</span></label>
+      <div class="opt-threshold">
+        <div class="opt-threshold-head">
+          <span id="optThresholdLabel">Flare threshold</span>
+          <span class="range-label" id="flareThresholdLabel">0.30</span>
+        </div>
+        <input type="range" id="flareThreshold" min="0.1" max="0.9" step="0.05" value="0.3">
       </div>
     </div>
 
-    <div class="install-code">
-      <div style="color:#888;font-size:0.8rem;margin-bottom:0.3rem;">Install & Run</div>
-      pip install -r requirements.txt<br>
-      python main.py
+
+
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnProcess" disabled>Process Images</button>
+      <button class="btn btn-secondary" id="btnClear">Clear All</button>
     </div>
 
-    <h2 class="section-title">Architecture</h2>
-    <div class="arch-grid">
-      <div class="arch-item">
-        <span>core/analyzer.py</span>
-        <p>PyTorch + MobileNetV2 · ImageNet classification</p>
-      </div>
-      <div class="arch-item">
-        <span>core/flare_detector.py</span>
-        <p>OpenCV · HSV analysis · connected components</p>
-      </div>
-      <div class="arch-item">
-        <span>core/renamer.py</span>
-        <p>Recursive traversal · counter system · preview mode</p>
-      </div>
-      <div class="arch-item">
-        <span>ui/app.py</span>
-        <p>customtkinter · real-time preview · thread-safe queue</p>
-      </div>
+
+
+
+    <div class="progress-section" id="progressSection">
+      <div class="progress-bar"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">Ready</div>
     </div>
 
-    <h2 class="section-title">Naming Format</h2>
-    <div class="install-code">
-      cat_001.jpg · car_002.jpg · flare_sunset_003.jpg · document_004.png
+
+
+
+    <div class="summary" id="summary">
+      <h3 style="font-size:1rem;color:var(--text);" id="resultsTitle">Results</h3>
+      <div class="summary-grid">
+        <div class="stat stat-total"><div class="stat-value" id="statTotal">0</div><div class="stat-label" id="statTotalLabel">Total</div></div>
+        <div class="stat stat-renamed"><div class="stat-value" id="statRenamed">0</div><div class="stat-label" id="statRenamedLabel">Renamed</div></div>
+        <div class="stat stat-flare"><div class="stat-value" id="statFlare">0</div><div class="stat-label" id="statFlareLabel">Flare</div></div>
+        <div class="stat stat-errors"><div class="stat-value" id="statErrors">0</div><div class="stat-label" id="statErrorsLabel">Errors</div></div>
+      </div>
+      <div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-muted);" id="summaryNote"></div>
+      <div class="download-actions" id="downloadActions"></div>
     </div>
 
-    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;" class="cta">
-      <a href="https://github.com/ucfzem/PicPulse" class="btn btn-primary" target="_blank">Desktop App</a>
-      <a href="https://github.com/ucfzem/picpulse-android" class="btn btn-primary" target="_blank">Android App</a>
-      <a href="https://github.com/ucfzem/PicPulse/archive/refs/heads/main.zip" class="btn btn-outline" target="_blank">Download ZIP</a>
-    </div>
+
+
+
+    <div id="gallery" class="gallery"></div>
+
+
+
 
     <footer>
-      <p>Built with PyTorch, OpenCV & customtkinter · <a href="https://github.com/ucfzem/PicPulse">GitHub</a></p>
-      <p style="margin-top:0.3rem;">© 2026 UcfZem Tech · MIT License</p>
+      <span id="footerText">Powered by TensorFlow.js, Tesseract.js</span> &middot; <a href="https://github.com/ucfzem/PicPulse">GitHub</a>
     </footer>
   </div>
+
+
+
+
+  <input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+
+
+
+  <script>
+    (function() {
+      // ============================================================
+      // I18N — FR / EN / ES / AR
+      // ============================================================
+      const I18N = {
+        en: {
+          title: "PicPulse Web - Image Analyzer",
+          tagline: "AI Image Analyzer — runs entirely in your browser",
+          back: "← Back to PicPulse",
+          model_loading: "Model: loading...", model_ready: "Model: ready", model_failed: "Model: failed to load",
+          ocr_loading: "OCR: loading...", ocr_ready: "OCR: ready", ocr_failed: "OCR: failed to load",
+          images_count: n => `Images: ${n}`,
+          drop_title: "Drop images here", drop_or: " or click to browse", drop_formats: "JPEG, PNG, GIF, BMP, WEBP",
+          drop_has_images: n => `📁 ${n} images`, drop_add_more: "Click to add more images",
+          opt_flare: "Add flare_ tag", opt_ocr: "OCR (text detection)", opt_ocr_extra: "Extra languages (Arabic, Spanish) — slower", opt_threshold: "Flare threshold",
+          btn_process: "Process Images", btn_clear: "Clear All",
+          progress_ready: "Ready",
+          stage_decode: "Decoding image...", stage_flare: "Detecting flare...", stage_classify: "Classifying (AI)...", stage_ocr: "Running OCR...",
+          progress_done: n => `Done! ${n} images processed.`,
+          waiting: "Waiting...",
+          results_title: "Results", stat_total: "Total", stat_renamed: "Renamed", stat_flare: "Flare", stat_errors: "Errors",
+          naming_scheme: flare => `Naming scheme: [keyword]_[counter].ext${flare ? ' · flare_ prefix when detected' : ''}`,
+          download_csv: "Download CSV Results", download_zip: "Download ZIP (renamed images)",
+          footer: "Powered by TensorFlow.js, Tesseract.js",
+          tag_flare: "FLARE", tag_error: "Error"
+        },
+        fr: {
+          title: "PicPulse Web - Analyseur d'images",
+          tagline: "Analyseur d'images IA — fonctionne entièrement dans votre navigateur",
+          back: "← Retour à PicPulse",
+          model_loading: "Modèle : chargement...", model_ready: "Modèle : prêt", model_failed: "Modèle : échec du chargement",
+          ocr_loading: "OCR : chargement...", ocr_ready: "OCR : prêt", ocr_failed: "OCR : échec du chargement",
+          images_count: n => `Images : ${n}`,
+          drop_title: "Déposez vos images ici", drop_or: " ou cliquez pour parcourir", drop_formats: "JPEG, PNG, GIF, BMP, WEBP",
+          drop_has_images: n => `📁 ${n} images`, drop_add_more: "Cliquez pour ajouter d'autres images",
+          opt_flare: "Ajouter le tag flare_", opt_ocr: "OCR (détection de texte)", opt_ocr_extra: "Langues supplémentaires (arabe, espagnol) — plus lent", opt_threshold: "Seuil de reflet",
+          btn_process: "Traiter les images", btn_clear: "Tout effacer",
+          progress_ready: "Prêt",
+          stage_decode: "Décodage de l'image...", stage_flare: "Détection des reflets...", stage_classify: "Classification (IA)...", stage_ocr: "OCR en cours...",
+          progress_done: n => `Terminé ! ${n} images traitées.`,
+          waiting: "En attente...",
+          results_title: "Résultats", stat_total: "Total", stat_renamed: "Renommées", stat_flare: "Reflets", stat_errors: "Erreurs",
+          naming_scheme: flare => `Schéma de nommage : [mot-clé]_[compteur].ext${flare ? ' · préfixe flare_ si détecté' : ''}`,
+          download_csv: "Télécharger les résultats (CSV)", download_zip: "Télécharger le ZIP (images renommées)",
+          footer: "Propulsé par TensorFlow.js, Tesseract.js",
+          tag_flare: "REFLET", tag_error: "Erreur"
+        },
+        es: {
+          title: "PicPulse Web - Analizador de imágenes",
+          tagline: "Analizador de imágenes con IA — funciona totalmente en tu navegador",
+          back: "← Volver a PicPulse",
+          model_loading: "Modelo: cargando...", model_ready: "Modelo: listo", model_failed: "Modelo: error de carga",
+          ocr_loading: "OCR: cargando...", ocr_ready: "OCR: listo", ocr_failed: "OCR: error de carga",
+          images_count: n => `Imágenes: ${n}`,
+          drop_title: "Suelta tus imágenes aquí", drop_or: " o haz clic para explorar", drop_formats: "JPEG, PNG, GIF, BMP, WEBP",
+          drop_has_images: n => `📁 ${n} imágenes`, drop_add_more: "Haz clic para añadir más imágenes",
+          opt_flare: "Añadir etiqueta flare_", opt_ocr: "OCR (detección de texto)", opt_ocr_extra: "Idiomas adicionales (árabe, español) — más lento", opt_threshold: "Umbral de destello",
+          btn_process: "Procesar imágenes", btn_clear: "Borrar todo",
+          progress_ready: "Listo",
+          stage_decode: "Decodificando imagen...", stage_flare: "Detectando destellos...", stage_classify: "Clasificando (IA)...", stage_ocr: "Ejecutando OCR...",
+          progress_done: n => `¡Listo! ${n} imágenes procesadas.`,
+          waiting: "Esperando...",
+          results_title: "Resultados", stat_total: "Total", stat_renamed: "Renombradas", stat_flare: "Destellos", stat_errors: "Errores",
+          naming_scheme: flare => `Esquema de nombres: [palabra_clave]_[contador].ext${flare ? ' · prefijo flare_ si se detecta' : ''}`,
+          download_csv: "Descargar resultados (CSV)", download_zip: "Descargar ZIP (imágenes renombradas)",
+          footer: "Desarrollado con TensorFlow.js, Tesseract.js",
+          tag_flare: "DESTELLO", tag_error: "Error"
+        },
+        ar: {
+          title: "PicPulse Web - محلّل الصور",
+          tagline: "محلّل صور بالذكاء الاصطناعي — يعمل بالكامل داخل متصفحك",
+          back: "→ العودة إلى PicPulse",
+          model_loading: "النموذج: جارٍ التحميل...", model_ready: "النموذج: جاهز", model_failed: "النموذج: فشل التحميل",
+          ocr_loading: "التعرف الضوئي: جارٍ التحميل...", ocr_ready: "التعرف الضوئي: جاهز", ocr_failed: "التعرف الضوئي: فشل التحميل",
+          images_count: n => `الصور: ${n}`,
+          drop_title: "أفلت الصور هنا", drop_or: " أو انقر للتصفح", drop_formats: "JPEG, PNG, GIF, BMP, WEBP",
+          drop_has_images: n => `📁 ${n} صورة`, drop_add_more: "انقر لإضافة المزيد من الصور",
+          opt_flare: "إضافة وسم flare_", opt_ocr: "التعرف الضوئي على النص (OCR)", opt_ocr_extra: "لغات إضافية (العربية، الإسبانية) — أبطأ", opt_threshold: "عتبة الوهج",
+          btn_process: "معالجة الصور", btn_clear: "مسح الكل",
+          progress_ready: "جاهز",
+          stage_decode: "جارٍ فك تشفير الصورة...", stage_flare: "جارٍ كشف الوهج...", stage_classify: "جارٍ التصنيف (ذكاء اصطناعي)...", stage_ocr: "جارٍ التعرف الضوئي على النص...",
+          progress_done: n => `تم! تمت معالجة ${n} صورة.`,
+          waiting: "بانتظار...",
+          results_title: "النتائج", stat_total: "الإجمالي", stat_renamed: "أُعيدت تسميتها", stat_flare: "وهج", stat_errors: "أخطاء",
+          naming_scheme: flare => `نمط التسمية: [كلمة_مفتاحية]_[عداد].ext${flare ? ' · بادئة flare_ عند الكشف' : ''}`,
+          download_csv: "تنزيل النتائج (CSV)", download_zip: "تنزيل ZIP (الصور المعاد تسميتها)",
+          footer: "مدعوم بـ TensorFlow.js وTesseract.js",
+          tag_flare: "وهج", tag_error: "خطأ"
+        }
+      };
+
+
+      let currentLang = 'fr';
+      let currentTheme = 'dark';
+      function t(key, ...args) {
+        const entry = (I18N[currentLang] && I18N[currentLang][key] !== undefined) ? I18N[currentLang][key] : I18N.en[key];
+        return typeof entry === 'function' ? entry(...args) : entry;
+      }
+
+
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const gallery = document.getElementById('gallery');
+      const btnProcess = document.getElementById('btnProcess');
+      const btnClear = document.getElementById('btnClear');
+      const progressSection = document.getElementById('progressSection');
+      const progressFill = document.getElementById('progressFill');
+      const progressText = document.getElementById('progressText');
+      const summary = document.getElementById('summary');
+      const modelStatus = document.getElementById('modelStatus');
+      const ocrStatus = document.getElementById('ocrStatus');
+      const totalBadge = document.getElementById('totalBadge');
+      const optFlareTag = document.getElementById('optFlareTag');
+      const optOcr = document.getElementById('optOcr');
+      const optOcrExtra = document.getElementById('optOcrExtra');
+      const flareThreshold = document.getElementById('flareThreshold');
+      const flareThresholdLabel = document.getElementById('flareThresholdLabel');
+      const statTotal = document.getElementById('statTotal');
+      const statRenamed = document.getElementById('statRenamed');
+      const statFlare = document.getElementById('statFlare');
+      const statErrors = document.getElementById('statErrors');
+      const summaryNote = document.getElementById('summaryNote');
+
+
+      let images = [];
+      let model = null;
+      let ocrWorker = null;
+      let modelState = 'loading'; // loading | ready | error
+      let ocrState = 'loading';
+      let isProcessing = false;
+      let lastResults = null;
+      let lastAddFlare = true;
+
+
+      // ============================================================
+      // THEME
+      // ============================================================
+      function applyTheme(theme) {
+        currentTheme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+      }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+      });
+      applyTheme('dark');
+
+
+      // ============================================================
+      // LANGUAGE
+      // ============================================================
+      function applyLanguage(lang) {
+        currentLang = lang;
+        const isRtl = lang === 'ar';
+        document.documentElement.lang = lang;
+        document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+        document.getElementById('pageTitle').textContent = t('title');
+        document.getElementById('backLink').innerHTML = '&larr; ' + t('back').replace(/^[←→]\s*/, '');
+        document.getElementById('tagline').textContent = t('tagline');
+        document.getElementById('dropFormats').textContent = t('drop_formats');
+        document.getElementById('optFlareLabel').textContent = t('opt_flare');
+        document.getElementById('optOcrLabel').textContent = t('opt_ocr');
+        document.getElementById('optOcrExtraLabel').textContent = t('opt_ocr_extra');
+        document.getElementById('optThresholdLabel').textContent = t('opt_threshold');
+        btnProcess.textContent = t('btn_process');
+        btnClear.textContent = t('btn_clear');
+        document.getElementById('resultsTitle').textContent = t('results_title');
+        document.getElementById('statTotalLabel').textContent = t('stat_total');
+        document.getElementById('statRenamedLabel').textContent = t('stat_renamed');
+        document.getElementById('statFlareLabel').textContent = t('stat_flare');
+        document.getElementById('statErrorsLabel').textContent = t('stat_errors');
+        document.getElementById('footerText').textContent = t('footer');
+        if (!isProcessing) progressText.textContent = t('progress_ready');
+
+
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+
+
+        renderStatusBadges();
+        updateGallery();
+        if (summary.classList.contains('active') && lastResults) {
+          renderSummary(lastResults, lastAddFlare);
+        }
+      }
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+      });
+
+
+      flareThreshold.addEventListener('input', () => {
+        flareThresholdLabel.textContent = parseFloat(flareThreshold.value).toFixed(2);
+      });
+
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+      fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFiles(fileInput.files); });
+
+
+      function handleFiles(files) {
+        if (isProcessing) return;
+        const valid = [];
+        for (const f of files) {
+          if (f.type.startsWith('image/')) valid.push(f);
+        }
+        if (!valid.length) return;
+        for (const f of valid) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            images.push({ file: f, url: e.target.result, results: null });
+            updateGallery();
+          };
+          reader.readAsDataURL(f);
+        }
+      }
+
+
+      function renderStatusBadges() {
+        const map = {
+          loading: [modelStatus, 'model_loading', ''],
+        };
+        const modelMap = { loading: 'model_loading', ready: 'model_ready', error: 'model_failed' };
+        const ocrMap = { loading: 'ocr_loading', ready: 'ocr_ready', error: 'ocr_failed' };
+        modelStatus.textContent = t(modelMap[modelState]);
+        modelStatus.className = 'badge' + (modelState === 'ready' ? ' ready' : modelState === 'error' ? ' error' : '');
+        ocrStatus.textContent = t(ocrMap[ocrState]);
+        ocrStatus.className = 'badge' + (ocrState === 'ready' ? ' ready' : ocrState === 'error' ? ' error' : '');
+      }
+
+
+      function buildCardHtml(fileName, url, results) {
+        return `
+          <img class="card-img" src="${url}" alt="${escapeHtml(fileName)}">
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(fileName)}</div>
+            <div class="card-subtitle">${results ? formatResultLine(results) : t('waiting')}</div>
+          </div>
+        `;
+      }
+
+
+      function updateGallery() {
+        gallery.innerHTML = '';
+        if (images.length === 0) {
+          dropZone.classList.remove('has-images');
+          dropZone.querySelector('.drop-zone-icon').innerHTML = '&#128247;';
+          document.getElementById('dropTitle').textContent = t('drop_title');
+          document.getElementById('dropOr').textContent = t('drop_or');
+          totalBadge.classList.add('hidden');
+          btnProcess.disabled = true;
+          return;
+        }
+        dropZone.classList.add('has-images');
+        dropZone.querySelector('.drop-zone-icon').innerHTML = t('drop_has_images', images.length);
+        document.getElementById('dropTitle').textContent = t('drop_add_more');
+        document.getElementById('dropOr').textContent = '';
+        totalBadge.classList.remove('hidden');
+        totalBadge.textContent = t('images_count', images.length);
+        btnProcess.disabled = !(modelState === 'ready') || !(ocrState === 'ready');
+
+
+        for (let i = 0; i < images.length; i++) {
+          const img = images[i];
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.id = `card-${i}`;
+          card.innerHTML = buildCardHtml(img.file.name, img.url, img.results);
+          gallery.appendChild(card);
+        }
+      }
+
+
+      function formatResultLine(r) {
+        const parts = [];
+        if (r.keyword) parts.push(`<span class="card-tag tag-ai">${escapeHtml(r.keyword)}</span>`);
+        if (r.confidence) parts.push(`<span style="color:var(--text-muted);font-size:0.7rem;">${(r.confidence*100).toFixed(1)}%</span>`);
+        if (r.hasFlare) parts.push(`<span class="card-tag tag-flare">${t('tag_flare')} ${(r.flareScore*100).toFixed(0)}%</span>`);
+        if (r.detectedText) parts.push(`<span class="card-tag tag-ocr">OCR</span>`);
+        if (r.error) parts.push(`<span class="card-tag tag-flare" style="color:var(--danger);border-color:var(--danger);">${t('tag_error')}</span>`);
+        if (r.newName) parts.push(`<div class="card-new-name">${escapeHtml(r.newName)}</div>`);
+        if (r.newName && r.originalName !== r.newName) parts.push(`<div class="card-old-name">${escapeHtml(r.originalName)}</div>`);
+        return parts.join(' ');
+      }
+
+
+      function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+
+      // Load MobileNet
+      async function loadModel() {
+        try {
+          modelState = 'loading'; renderStatusBadges();
+          model = await mobilenet.load({ version: 2, alpha: 1 });
+          modelState = 'ready'; renderStatusBadges();
+          btnProcess.disabled = !(modelState === 'ready') || !(ocrState === 'ready') || images.length === 0;
+        } catch (e) {
+          modelState = 'error'; renderStatusBadges();
+          console.error(e);
+        }
+      }
+
+
+      // Load Tesseract
+      // FIX: loading all 4 languages (eng+fra+spa+ara) on every run roughly
+      // quadrupled OCR time per image for no benefit on non-Arabic/Spanish
+      // content, and even on the Arabic test image it still didn't help —
+      // that image is stylised calligraphy art, not printed text, so no
+      // OCR language pack can read it (a real limit of OCR, not a config
+      // issue). Default back to the two languages that cover the vast
+      // majority of real content (English UI/labels + French), and let
+      // "extra languages" be an explicit opt-in for batches that actually
+      // contain Arabic or Spanish text, so speed stays good by default.
+      let currentOcrLangs = 'eng+fra';
+      async function loadOcr(langs) {
+        langs = langs || currentOcrLangs;
+        try {
+          ocrState = 'loading'; renderStatusBadges();
+          if (ocrWorker) { try { await ocrWorker.terminate(); } catch (e) {} }
+          ocrWorker = await Tesseract.createWorker(langs);
+          currentOcrLangs = langs;
+          ocrState = 'ready'; renderStatusBadges();
+          btnProcess.disabled = !(modelState === 'ready') || !(ocrState === 'ready') || images.length === 0;
+        } catch (e) {
+          ocrState = 'error'; renderStatusBadges();
+          console.error(e);
+        }
+      }
+
+
+      // Flare detection (browser port of the Python/Android algorithm)
+      //
+      // FIX 1: `value` was previously computed as cmax * 360 (the HSV *hue*
+      // scale), then compared against a threshold of 240. That made the
+      // "bright pixel" cutoff sit at cmax > 0.667 — i.e. ~67% brightness —
+      // which is true for huge chunks of any normal photo (white shirts,
+      // skin highlights, gold logos, screens...). Real lens-flare highlights
+      // are near-blown-out, so `value` now uses the correct 0-255 scale and
+      // the same 240 threshold becomes cmax > 0.94 (genuinely near-white).
+      //
+      // FIX 2: region-size thresholds were fixed pixel counts (50 / 500),
+      // which don't scale with image resolution. A 4000x3000 photo will
+      // trivially have "large" 500px regions everywhere. Thresholds are now
+      // relative to total image area.
+      function detectFlare(imgData, width, height, threshold) {
+        const data = imgData.data;
+        const totalPixels = width * height;
+        const hue = new Float32Array(totalPixels);
+        const value = new Float32Array(totalPixels);
+        const brightMask = new Uint8Array(totalPixels);
+
+
+        for (let i = 0; i < totalPixels; i++) {
+          const idx = i * 4;
+          const r = data[idx] / 255;
+          const g = data[idx + 1] / 255;
+          const b = data[idx + 2] / 255;
+
+
+          const cmax = Math.max(r, g, b);
+          const cmin = Math.min(r, g, b);
+          const delta = cmax - cmin;
+
+
+          let h = 0;
+          if (delta !== 0) {
+            if (cmax === r) h = 60 * (((g - b) / delta) % 6);
+            else if (cmax === g) h = 60 * (((b - r) / delta) + 2);
+            else h = 60 * (((r - g) / delta) + 4);
+          }
+          if (h < 0) h += 360;
+          hue[i] = h;
+          value[i] = cmax * 255; // FIX: correct 0-255 value scale (was *360)
+          brightMask[i] = value[i] > 240 ? 1 : 0; // near-white pixels only
+        }
+
+
+        const brightCount = brightMask.reduce((a, b) => a + b, 0);
+        const brightRatio = brightCount / totalPixels;
+
+
+        // FIX: relative-to-image-size region thresholds instead of fixed pixel counts
+        const minRegionPixels = Math.max(30, totalPixels * 0.0005);
+        const largeRegionPixels = Math.max(300, totalPixels * 0.003);
+
+
+        const visited = new Uint8Array(totalPixels);
+        const regions = [];
+
+
+        function floodFill(start) {
+          const stack = [start];
+          let count = 0;
+          let totalHue = 0;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          while (stack.length) {
+            const idx = stack.pop();
+            if (idx < 0 || idx >= totalPixels || visited[idx] || !brightMask[idx]) continue;
+            visited[idx] = 1;
+            count++;
+            totalHue += hue[idx];
+            const x = idx % width;
+            const y = Math.floor(idx / width);
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (x > 0) stack.push(idx - 1);
+            if (x < width - 1) stack.push(idx + 1);
+            if (y > 0) stack.push(idx - width);
+            if (y < height - 1) stack.push(idx + width);
+          }
+          // FIX: track how many of the 4 image edges this region's bounding
+          // box touches. A region that spans most of the frame and touches
+          // 2+ edges is page/photo background (e.g. a poster's white
+          // background, a bright sky, a studio backdrop) — not a discrete
+          // optical halo, which is always a small, self-contained shape
+          // fully inside the frame.
+          let edgesTouched = 0;
+          if (minX <= 0) edgesTouched++;
+          if (maxX >= width - 1) edgesTouched++;
+          if (minY <= 0) edgesTouched++;
+          if (maxY >= height - 1) edgesTouched++;
+          return { count, totalHue, minX, maxX, minY, maxY, edgesTouched };
+        }
+
+
+        // FIX: count of "bright regions" alone is not evidence of lens flare —
+        // dense text/calligraphy, fragmented studio backgrounds, jersey stripes,
+        // and fabric highlights all produce many disconnected bright blobs. The
+        // real visual signature of optical flare is *circular* halos: each
+        // region's bounding-box fill ratio close to 1 (round, not a thin stroke
+        // or band) and an aspect ratio close to square (not elongated). Only
+        // regions passing this circularity check count toward the score.
+        for (let i = 0; i < totalPixels; i++) {
+          if (!visited[i] && brightMask[i]) {
+            const { count, totalHue, minX, maxX, minY, maxY, edgesTouched } = floodFill(i);
+            if (count >= minRegionPixels) {
+              const meanHue = totalHue / count;
+              const isMagenta = meanHue >= 280 && meanHue <= 330;
+              const bw = maxX - minX + 1;
+              const bh = maxY - minY + 1;
+              const bboxArea = bw * bh;
+              const fillRatio = bboxArea > 0 ? count / bboxArea : 0;
+              const aspectRatio = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
+              const isCircularBlob = fillRatio > 0.55 && aspectRatio < 1.8;
+              // FIX: exclude background-like regions (large + touching 2+
+              // edges, e.g. a poster's white canvas or a bright wall/sky)
+              // from counting as flare evidence at all — this was the cause
+              // of "document"-type images (posters, scoreboards, forms)
+              // scoring 100% flare purely because their flat background
+              // happened to be bright and roughly square.
+              const isBackground = edgesTouched >= 2 && bboxArea > totalPixels * 0.12;
+              if (!isBackground) {
+                regions.push({ area: count, meanHue, isMagenta, isCircularBlob });
+              }
+            }
+          }
+        }
+
+
+        // FIX: the previous background-size exclusion only caught ONE giant
+        // region — it missed the actual failure pattern seen in testing
+        // (tournament brackets, scoreboards, forms): a grid of many SMALL
+        // individual white cells, each one small/square/high-fill enough to
+        // pass the circularity test on its own. Real optical flare almost
+        // never produces more than 2-3 separate halos in a frame; a poster
+        // or bracket layout produces a dozen+. So: count every candidate
+        // that passes the circularity shape test regardless of size first —
+        // if there are many of them, this is a grid/document pattern, not
+        // flare, and the whole score is suppressed.
+        const allCircularCandidates = regions.filter(r => r.isCircularBlob).length;
+        const looksLikeGridOrDocument = allCircularCandidates > 5;
+
+
+        const circularBlobs = looksLikeGridOrDocument ? 0 : regions.filter(r => r.area > largeRegionPixels && r.isCircularBlob).length;
+        const magentaRegions = looksLikeGridOrDocument ? 0 : regions.filter(r => r.isMagenta).length;
+
+
+        let score = 0;
+        if (circularBlobs >= 1) score += 0.3;   // one round halo
+        if (circularBlobs >= 2) score += 0.3;   // chain of halos (classic anamorphic flare)
+        if (magentaRegions >= 1) score += 0.4;  // chromatic/color-fringed cast, strong flare signal
+        score = Math.min(score, 1);
+
+
+        return { hasFlare: score >= threshold, score, brightRatio, brightRegionCount: circularBlobs };
+      }
+
+
+      // Clean label
+      // FIX: MobileNet often returns comma-separated synonyms, e.g.
+      // "hand-held computer, hand-held microcomputer". The old version turned
+      // commas into underscores instead of dropping them, producing duplicated
+      // words like "handheld_computer_handheld_microcomputer". Now we only
+      // keep the first synonym.
+      function cleanLabel(label) {
+        const first = label.split(',')[0];
+        return first.replace(/\(.*?\)/g, '').trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+      }
+
+
+      // FIX: detectFlare and OCR were running on the FULL native resolution
+      // canvas. On a real phone photo (3000-4000px wide, 10-12+ megapixels),
+      // getImageData() pulls tens of millions of pixels into JS and the
+      // per-pixel HSV conversion + flood-fill loop runs on all of them —
+      // this can take from tens of seconds to several minutes per image on
+      // mobile, which looks like the app is frozen/stuck even though it's
+      // just slowly computing. Classification already used a small 224x224
+      // canvas; flare detection and OCR now get similarly downscaled
+      // working copies (flare detection doesn't need full resolution to
+      // find bright blobs, and OCR text is still legible well below native
+      // camera resolution).
+      function scaleCanvas(sourceCanvas, maxDim) {
+        const { width, height } = sourceCanvas;
+        if (width <= maxDim && height <= maxDim) return sourceCanvas;
+        const scale = maxDim / Math.max(width, height);
+        const newW = Math.max(1, Math.round(width * scale));
+        const newH = Math.max(1, Math.round(height * scale));
+        const c = document.createElement('canvas');
+        c.width = newW;
+        c.height = newH;
+        c.getContext('2d').drawImage(sourceCanvas, 0, 0, newW, newH);
+        return c;
+      }
+
+
+      // FIX: if a single image's OCR call hangs (e.g. a network fetch stalling
+      // because the device is offline, or any other unexpected stall inside
+      // Tesseract.js), the whole batch used to freeze forever on that image
+      // with no way to recover short of reloading the page. This races the
+      // OCR call against a timeout so processing can skip the problem image
+      // and continue instead of hanging indefinitely.
+      function withTimeout(promise, ms, label) {
+        return Promise.race([
+          promise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms))
+        ]);
+      }
+
+
+      // Decode image using <img> element (more compatible than createImageBitmap on mobile)
+      function decodeImage(file) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            c.getContext('2d').drawImage(img, 0, 0);
+            URL.revokeObjectURL(img.src);
+            resolve(c);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(img.src);
+            reject(new Error('Failed to decode image'));
+          };
+          img.src = URL.createObjectURL(file);
+        });
+      }
+
+
+      // Full per-image pipeline: decode -> flare detection -> classification -> OCR -> naming.
+      // Extracted into its own function so the caller can race it against a single
+      // overall timeout (see withTimeout usage in processImages).
+      // FIX: onStage lets the caller show exactly which step is running, so a
+      // hang shows up as a stuck stage label (e.g. "Decoding...") instead of a
+      // generic "Processing X/Y" that gives no diagnostic information.
+      async function processOneImage(img, ext, addFlare, useOcr, flareThresh, counters, onStage) {
+        onStage && onStage(t('stage_decode'));
+        const canvas = await decodeImage(img.file);
+
+
+        onStage && onStage(t('stage_flare'));
+        const flareCanvas = scaleCanvas(canvas, 700);
+        const flareCtx = flareCanvas.getContext('2d');
+        const fullImgData = flareCtx.getImageData(0, 0, flareCanvas.width, flareCanvas.height);
+        const flareResult = detectFlare(fullImgData, flareCanvas.width, flareCanvas.height, flareThresh);
+        if (flareCanvas !== canvas) { flareCanvas.width = 0; flareCanvas.height = 0; }
+
+
+        onStage && onStage(t('stage_classify'));
+        const smallCanvas = document.createElement('canvas');
+        smallCanvas.width = 224;
+        smallCanvas.height = 224;
+        const smallCtx = smallCanvas.getContext('2d');
+        smallCtx.drawImage(canvas, 0, 0, 224, 224);
+        const predictions = await model.classify(smallCanvas);
+        smallCanvas.width = 0;
+        smallCanvas.height = 0;
+
+
+        const topPred = predictions[0] || { className: 'unknown', probability: 0 };
+        const keyword = cleanLabel(topPred.className) || 'unknown';
+        const confidence = topPred.probability;
+
+
+        let detectedText = null;
+        let ocrConfidence = 0;
+        if (useOcr) {
+          onStage && onStage(t('stage_ocr'));
+          try {
+            const ocrCanvas = scaleCanvas(canvas, 1200);
+            const ocrResult = await ocrWorker.recognize(ocrCanvas);
+            if (ocrCanvas !== canvas) { ocrCanvas.width = 0; ocrCanvas.height = 0; }
+            const text = ocrResult.data.text.trim();
+            ocrConfidence = ocrResult.data.confidence;
+            if (text.length > 0) {
+              detectedText = text.substring(0, 100);
+            }
+          } catch (e) {
+            // OCR failed silently
+          }
+        }
+        canvas.width = 0;
+        canvas.height = 0;
+
+
+        let finalKeyword = keyword;
+        const meaningfulText = detectedText ? detectedText.replace(/\s+/g, '') : '';
+        if (useOcr && meaningfulText.length >= 8 && ocrConfidence > 60) {
+          finalKeyword = 'document';
+        }
+
+
+        const count = (counters[finalKeyword] || 0) + 1;
+        counters[finalKeyword] = count;
+        let newName = `${finalKeyword}_${String(count).padStart(3, '0')}.${ext}`;
+        if (flareResult.hasFlare && addFlare) {
+          newName = `flare_${newName}`;
+        }
+
+
+        const willRename = img.file.name !== newName;
+
+
+        return {
+          originalName: img.file.name,
+          newName,
+          keyword: finalKeyword,
+          confidence,
+          hasFlare: flareResult.hasFlare,
+          flareScore: flareResult.score,
+          detectedText,
+          renamed: willRename,
+          error: null
+        };
+      }
+
+
+      // ============================================================
+      // ZIP export of renamed images (JSZip)
+      // ============================================================
+      async function buildZip(results) {
+        const zip = new JSZip();
+        const usedNames = new Set();
+        for (let i = 0; i < results.length; i++) {
+          const r = results[i];
+          const img = images[i];
+          if (!r || r.error || !r.newName || !img) continue;
+          let name = r.newName;
+          // guard against duplicate names inside the zip (shouldn't happen given the counter, but just in case)
+          let n = 1;
+          while (usedNames.has(name)) {
+            const dot = r.newName.lastIndexOf('.');
+            name = dot > -1 ? `${r.newName.slice(0, dot)}_${n}${r.newName.slice(dot)}` : `${r.newName}_${n}`;
+            n++;
+          }
+          usedNames.add(name);
+          zip.file(name, img.file);
+        }
+        return zip.generateAsync({ type: 'blob' });
+      }
+
+
+      function renderSummary(results, addFlare) {
+        lastResults = results;
+        lastAddFlare = addFlare;
+        const total = results.length;
+        const renamedCount = results.filter(r => r.renamed).length;
+        const flareCount = results.filter(r => r.hasFlare).length;
+        const errorCount = results.filter(r => r.error).length;
+
+
+        summary.classList.add('active');
+        statTotal.textContent = total;
+        statRenamed.textContent = renamedCount;
+        statFlare.textContent = flareCount;
+        statErrors.textContent = errorCount;
+        summaryNote.textContent = t('naming_scheme', addFlare);
+
+
+        const downloadActions = document.getElementById('downloadActions');
+        downloadActions.innerHTML = '';
+
+
+        // CSV button
+        let csv = 'Original Name,New Name,Keyword,Confidence,Flare,Flare Score,OCR Text\n';
+        for (const r of results) {
+          csv += `"${r.originalName}","${r.newName || ''}","${r.keyword}",${r.confidence.toFixed(3)},${r.hasFlare},${r.flareScore.toFixed(3)},"${(r.detectedText || '').replace(/"/g,'""')}"\n`;
+        }
+        const csvBlob = new Blob([csv], { type: 'text/csv' });
+        const csvLink = document.createElement('a');
+        csvLink.href = URL.createObjectURL(csvBlob);
+        csvLink.download = 'picpulse-results.csv';
+        csvLink.className = 'download-btn';
+        csvLink.innerHTML = `📄 <span>${t('download_csv')}</span>`;
+        downloadActions.appendChild(csvLink);
+
+
+        // ZIP button — built async, enabled once ready
+        const zipLink = document.createElement('a');
+        zipLink.className = 'download-btn is-loading';
+        zipLink.href = '#';
+        zipLink.innerHTML = `🗜️ <span>${t('download_zip')}…</span>`;
+        downloadActions.appendChild(zipLink);
+        buildZip(results).then(blob => {
+          zipLink.href = URL.createObjectURL(blob);
+          zipLink.download = 'picpulse-renamed-images.zip';
+          zipLink.innerHTML = `🗜️ <span>${t('download_zip')}</span>`;
+          zipLink.classList.remove('is-loading');
+        }).catch(err => {
+          console.error('ZIP build failed', err);
+          zipLink.remove();
+        });
+      }
+
+
+      // Process all images
+      async function processImages() {
+        if (isProcessing || !images.length) return;
+        isProcessing = true;
+        btnProcess.disabled = true;
+        btnClear.disabled = true;
+        progressSection.classList.add('active');
+        summary.classList.remove('active');
+        gallery.innerHTML = '';
+
+
+        const addFlare = optFlareTag.checked;
+        const useOcr = optOcr.checked;
+        const flareThresh = parseFloat(flareThreshold.value);
+
+
+        // Only pay the extra-language OCR cost when explicitly requested
+        // for this batch — keeps the common case (eng+fra content) fast.
+        if (useOcr) {
+          const wantLangs = optOcrExtra.checked ? 'eng+fra+ara+spa' : 'eng+fra';
+          if (wantLangs !== currentOcrLangs) {
+            progressText.textContent = t('ocr_loading');
+            await loadOcr(wantLangs);
+          }
+        }
+
+
+        const counters = {};
+        const results = [];
+        let total = images.length;
+
+
+        for (let i = 0; i < images.length; i++) {
+          const img = images[i];
+          const ext = img.file.name.split('.').pop().toLowerCase();
+          progressFill.style.width = `${((i) / total * 100)}%`;
+          progressText.innerHTML = `<span class="loading"></span> ${i + 1}/${total}: ${escapeHtml(img.file.name)}`;
+
+
+          try {
+            const result = await withTimeout(
+              processOneImage(img, ext, addFlare, useOcr, flareThresh, counters, (stage) => {
+                progressText.innerHTML = `<span class="loading"></span> ${i + 1}/${total}: ${escapeHtml(img.file.name)} — ${escapeHtml(stage)}`;
+              }),
+              30000,
+              'Image processing'
+            );
+            img.results = result;
+            results.push(result);
+          } catch (e) {
+            const result = { originalName: img.file.name, newName: null, keyword: 'error', confidence: 0, hasFlare: false, flareScore: 0, detectedText: null, renamed: false, error: e.message };
+            img.results = result;
+            results.push(result);
+          }
+
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = buildCardHtml(img.file.name, img.url, img.results);
+          gallery.appendChild(card);
+        }
+
+
+        progressFill.style.width = '100%';
+        progressText.textContent = t('progress_done', total);
+
+
+        renderSummary(results, addFlare);
+
+
+        isProcessing = false;
+        btnProcess.disabled = images.length === 0;
+        btnClear.disabled = false;
+      }
+
+
+      btnProcess.addEventListener('click', processImages);
+
+
+      btnClear.addEventListener('click', () => {
+        if (isProcessing) return;
+        images = [];
+        lastResults = null;
+        gallery.innerHTML = '';
+        summary.classList.remove('active');
+        progressSection.classList.remove('active');
+        progressFill.style.width = '0%';
+        progressText.textContent = t('progress_ready');
+        updateGallery();
+      });
+
+
+      applyLanguage('fr');
+      loadModel();
+      loadOcr('eng+fra');
+    })();
+  </script>
 </body>
 </html>
